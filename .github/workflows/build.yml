@@ -16,9 +16,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.9'
+      - name: Ensure AndroidX properties
+        run: |
+          PROP_FILE="gradle.properties"
+          [ -f "android/gradle.properties" ] && PROP_FILE="android/gradle.properties"
+          touch "$PROP_FILE"
+          grep -q "^android\.useAndroidX=true" "$PROP_FILE" || echo "android.useAndroidX=true" >> "$PROP_FILE"
+          grep -q "^android\.enableJetifier=true" "$PROP_FILE" || echo "android.enableJetifier=true" >> "$PROP_FILE"
       - name: Build Debug APK
-        run: gradle assembleDebug --console=plain --stacktrace
+        run: |
+          if [ -x "./gradlew" ]; then
+            ./gradlew assembleDebug --console=plain --stacktrace
+          elif [ -x "./android/gradlew" ]; then
+            (cd android && ./gradlew assembleDebug --console=plain --stacktrace)
+          else
+            gradle assembleDebug --console=plain --stacktrace
+          fi
       - uses: actions/upload-artifact@v5
         with:
           name: SolarRemote-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: "**/build/outputs/apk/debug/app-debug.apk"
